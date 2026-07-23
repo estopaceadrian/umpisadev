@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Egg {
+  id              String    @id @default(uuid())
+  status          String    @default("INCUBATING")
+  hatchesAt       DateTime
+  ownerId         String
+  parentAId       String
+  parentBId       String
+  hatchedDragonId String?   @unique
+  traits          Json      @default("[]")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime? @updatedAt
+
+  owner          User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parentA        Dragon    @relation("EggParentA", fields: [parentAId], references: [id], onDelete: Restrict)
+  parentB        Dragon    @relation("EggParentB", fields: [parentBId], references: [id], onDelete: Restrict)
+  hatchedDragon  Dragon?   @relation("HatchedDragon", fields: [hatchedDragonId], references: [id])
+
+  @@map("Egg")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime? @updatedAt
+
+  @@map("Notification")
+}
+
+model AnalyticsEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  properties String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime? @updatedAt
+
+  @@map("AnalyticsEvent")
+}
+
+model Dragon {
+  id             String    @id @default(uuid()) @map("id")
+  name           String    @map("nickname")
+  isPublic       Boolean   @default(false) @map("isPublic")
+  saleValue      Int       @default(0) @map("saleValue")
+  sireValue      Int       @default(0) @map("sireValue")
+  birthdate      DateTime  @default(now()) @map("birthdate")
+  generationId   Int?      @map("generationId")
+  ownerId        String    @map("ownerId")
+  traits         Json      @default("[]")
+  parentAId      String?
+  parentBId      String?
+  owner          User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  parentA        Dragon?   @relation("DragonParentA", fields: [parentAId], references: [id], onDelete: SetNull)
+  parentB        Dragon?   @relation("DragonParentB", fields: [parentBId], references: [id], onDelete: SetNull)
+  childrenAsA    Dragon[]  @relation("DragonParentA")
+  childrenAsB    Dragon[]  @relation("DragonParentB")
+  createdAt      DateTime  @default(now()) @map("createdAt")
+  updatedAt      DateTime? @updatedAt @map("updatedAt")
+
+  eggsAsParentA      Egg[]  @relation("EggParentA")
+  eggsAsParentB      Egg[]  @relation("EggParentB")
+  hatchedDragonFrom  Egg?   @relation("HatchedDragon")
+
+  @@map("Dragon")
+}
+
+model User {
+  id           String    @id @default(uuid()) @map("id")
+  email        String    @unique @map("email")
+  name         String    @map("name")
+  birthday     String?   @map("birthday")
+  passwordHash String    @map("passwordHash")
+  createdAt    DateTime  @default(now()) @map("createdAt")
+  updatedAt    DateTime? @updatedAt @map("updatedAt")
+
+  dragons Dragon[]
+  eggs    Egg[]
+
+  @@map("User")
+}

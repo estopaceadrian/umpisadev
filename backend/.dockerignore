@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+.env.*
+coverage
+prisma/migrations
+/generated/prisma
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md
+tests
+*.log
+.DS_Store

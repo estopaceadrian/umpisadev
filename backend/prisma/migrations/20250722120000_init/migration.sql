@@ -1,0 +1,1 @@
+-- Placeholder migration: real SQL applied programmatically.
