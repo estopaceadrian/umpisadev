@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: umpisa
+      POSTGRES_PASSWORD: umpisa
+      POSTGRES_DB: umpisadev
+    ports:
+      - "5432:5432"
+    volumes:
+      - umpisa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umpisa -d umpisadev"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: "4000"
+      DATABASE_URL: postgresql://umpisa:umpisa@db:5432/umpisadev
+      DIRECT_URL: postgresql://umpisa:umpisa@db:5432/umpisadev
+      JWT_SECRET: umpisa-dev-secret-change-me
+    ports:
+      - "4000:4000"
+    command: ["sh", "-c", "npx prisma db push && npx tsx src/server.ts"]
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_GRAPHQL_URL: http://localhost:4000/graphql
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_GRAPHQL_URL: http://localhost:4000/graphql
+    ports:
+      - "3000:3000"
+
+volumes:
+  umpisa_pgdata:
